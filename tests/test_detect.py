@@ -242,3 +242,11 @@ def test_a_page_whose_only_article_is_a_teaser_without_other_content_still_uses_
             f'<blockquote class="bluesky-embed" data-bluesky-uri="at://{DID}/app.bsky.feed.post/3konly"></blockquote>'
             '</article></body></html>')
     assert [h.ref.canonical_id.rsplit("/", 1)[1] for h in detect(html)] == ["3konly"]
+
+
+def test_body_link_beats_the_same_url_in_script_data():
+    """Next.js-style pages serialise the body's links into page JSON; the body link must win so it can be quoted."""
+    url = "https://bsky.app/profile/did:plc:abcdefghijklmnopqrstuvwx/post/3n22xz3yehc25"
+    html = ('<html><body><article><p>See <a href="' + url + '">this</a></p></article>'
+            '<script>window.__DATA__={"html":"<a href=\\"' + url + '\\">this</a>"}</script></body></html>')
+    assert [h.embed_type for h in detect(html)] == ["link"]

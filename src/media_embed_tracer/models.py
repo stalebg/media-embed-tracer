@@ -27,7 +27,10 @@ EMBED_TYPES = ("blockquote", "iframe", "widget", "script-data", "link", "unknown
 EMBED_MARKUP_TYPES = frozenset({"blockquote", "iframe", "widget"})
 # Suffix on the embed_type of page furniture (see pipeline.TEMPLATE_MIN_ARTICLES).
 TEMPLATE_SUFFIX = "+template"
-EMBED_PRIORITY = {"blockquote": 5, "iframe": 5, "widget": 4, "script-data": 3, "link": 1, "unknown": 0}
+# A plain link in the article body beats script-data: Next.js/Nuxt pages serialise the body's links into their
+# page JSON too, so with script-data ranked higher every body link on such a site was recorded as script-data and
+# never quoted (The Verge, Wired, Fox News, NBC, BT: 23 of 23 unquoted Bluesky posts in Nov 2026).
+EMBED_PRIORITY = {"blockquote": 5, "iframe": 5, "widget": 4, "link": 2, "script-data": 1, "unknown": 0}
 
 
 @dataclass(frozen=True)
