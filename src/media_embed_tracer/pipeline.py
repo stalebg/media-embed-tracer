@@ -99,7 +99,7 @@ class _Recorder:
         self.queue: list[QueuedHit] = []
         self._queued_keys = set()
         # Quotable occurrences per post this run (in order); quote state is set in finish().
-        self._quotable: dict[str, tuple[Post, list[_Context]]] = {}
+        self._quotable: dict[str, tuple[Post, list[tuple[_Context, str]]]] = {}   # (context, embed_type)
 
     def record(self, hit: Hit, ctx: _Context, seen: SeenArticle | None, already: set[str]) -> bool:
         """Returns True if a new occurrence was written."""
@@ -122,7 +122,7 @@ class _Recorder:
         self.stats.by_platform[ref.platform] += 1
         self.stats.by_type[hit.embed_type] += 1
         if repost.is_quotable(ref.platform, hit.embed_type, self.cfg.quote_links):
-            self._quotable.setdefault(hit.key, (post, []))[1].append(ctx)
+            self._quotable.setdefault(hit.key, (post, []))[1].append((ctx, hit.embed_type))
         if seen is not None:
             seen.add_keys([hit.key])
         return True
@@ -146,10 +146,11 @@ class _Recorder:
                 self.changed_posts[key] = post
         for key, (post, contexts) in self._quotable.items():
             # The first quotable occurrence that is not page furniture of its outlet.
-            ctx = next((c for c in contexts if (c.outlet, key) not in template), None)
-            if ctx is None:
+            first = next(((c, t) for c, t in contexts if (c.outlet, key) not in template), None)
+            if first is None:
                 continue
-            if repost.on_real_embed(post, self.now, self.cfg.posting_enabled, ctx.final_url, ctx.title, ctx.outlet):
+            ctx, etype = first
+            if repost.on_real_embed(post, self.now, self.cfg.posting_enabled, ctx.final_url, ctx.title, ctx.outlet, etype):
                 self.changed_posts[key] = post
         return len({key for _outlet, key in template})
 

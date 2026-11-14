@@ -4,6 +4,7 @@ import pytest
 
 from media_embed_tracer.quote import (
     MAX_GRAPHEMES,
+    DEFAULT_TEMPLATE,
     build_quote_text,
     build_record,
     display_url,
@@ -23,7 +24,7 @@ def facet_text(q):
 def test_short_text_untouched():
     q = build_quote_text("Quoted by {outlet} → {title}", "Example News", "Short title", URL)
     assert q.text.startswith("Quoted by Example News → Short title ")
-    assert facet_text(q) == URL
+    assert facet_text(q) == display_url(URL)
     assert q.facets[0]["features"][0]["uri"] == URL
 
 
@@ -37,8 +38,9 @@ def test_long_titles_fit_limits(title):
     q = build_quote_text("Quoted by {outlet} → {title}", "Outlet", title, URL)
     assert graphemes(q.text) <= MAX_GRAPHEMES
     assert len(q.text.encode()) <= 3000
-    assert q.text.endswith(URL)
-    assert facet_text(q) == URL
+    assert q.text.endswith(display_url(URL))
+    assert facet_text(q) == display_url(URL)
+    assert q.facets[0]["features"][0]["uri"] == URL
 
 
 def test_facet_offsets_are_bytes_not_chars():
@@ -46,7 +48,7 @@ def test_facet_offsets_are_bytes_not_chars():
     start = q.facets[0]["index"]["byteStart"]
     assert start == len("Ño → Émoji 🎉 title ".encode())
     assert start != len("Ño → Émoji 🎉 title ")
-    assert facet_text(q) == "https://ex.com/a"
+    assert facet_text(q) == "ex.com/a"
 
 
 def test_facet_not_fooled_by_url_in_title():
@@ -76,10 +78,17 @@ def test_langs_and_record():
     assert "langs" not in build_record(q, "u", "c", [], "t")
 
 
-def test_v1_format_full_url():
-    q = build_quote_text("Quoted by {outlet} → {title}", "Engadget", "A title", "https://www.engadget.com/a/b.html")
-    assert q.text == "Quoted by Engadget → A title https://www.engadget.com/a/b.html"
-    assert facet_text(q) == "https://www.engadget.com/a/b.html"
+def test_default_format_short_url_full_link():
+    q = build_quote_text(DEFAULT_TEMPLATE, "Engadget", "A title", "https://www.engadget.com/a/b.html")
+    assert q.text == "Quoted by Engadget → A title engadget.com/a/b.html"
+    assert q.facets[0]["features"][0]["uri"] == "https://www.engadget.com/a/b.html"
+
+
+def test_linked_verb():
+    """A post the article only links to (not embeds) is 'Linked by' (2026-11-14)."""
+    q = build_quote_text(DEFAULT_TEMPLATE, "The Verge", "T", "https://www.theverge.com/x", linked=True)
+    assert q.text == "Linked by The Verge → T theverge.com/x"
+    assert build_quote_text("Quoted by {outlet} → {title}", "O", "T", "https://o.com", linked=True).text.startswith("Quoted by")
 
 
 def test_absurdly_long_url_falls_back_to_short_display():

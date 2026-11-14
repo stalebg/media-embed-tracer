@@ -297,6 +297,16 @@ def test_quote_record_contents(tmp_path):
     assert rec["facets"][0]["features"][0]["uri"] == "https://news.test/a1"
     p = posts(tmp_path)[f"bluesky:at://{DID_A}/app.bsky.feed.post/3k"]
     assert p["repost_status"] == "posted" and p["quoted_uri"] == f"at://{BOT}/app.bsky.feed.post/q1"
+    assert p["via_embed_type"] == "blockquote"
+
+
+def test_linked_post_says_linked_by(tmp_path):
+    link = f'<p>As <a href="https://bsky.app/profile/{DID_A}/post/3k">she wrote</a>.</p>'
+    http = FakeHttp({FEED: rss("https://news.test/a1"), "https://news.test/a1": page(link)})
+    bot = FakeBsky()
+    code, stats, _ = do_run(tmp_path, http, cfg(posting_enabled=True), bot)
+    assert code == EXIT_OK and stats.posting.posted == 1
+    assert bot.created[0]["text"].startswith("Linked by Example News → Title & a1 ")
 
 
 def test_same_post_in_two_articles_quoted_once(tmp_path):

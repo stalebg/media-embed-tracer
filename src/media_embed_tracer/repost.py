@@ -55,13 +55,14 @@ def is_quotable(platform: str, embed_type: str, quote_links: bool = True) -> boo
 
 
 def on_real_embed(post: Post, now: datetime, posting_enabled: bool,
-                  article_url: str, title: str, outlet: str) -> bool:
+                  article_url: str, title: str, outlet: str, embed_type: str = "") -> bool:
     """Called when a quotable occurrence (see is_quotable) is recorded. Returns True if the
     post changed. `first_embed_seen` starts the eligibility clock."""
     if post.repost_status != NA:
         return False
     post.first_embed_seen = iso(now)
     post.via_article_url, post.via_title, post.via_outlet = article_url, title, outlet
+    post.via_embed_type = embed_type
     if posting_enabled:
         _move(post, PENDING, now)
     else:

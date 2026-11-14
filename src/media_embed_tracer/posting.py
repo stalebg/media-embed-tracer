@@ -152,7 +152,8 @@ def post_pending(store: Store, posts: dict[str, Post], client: BlueskyClient, no
                 repost.mark_skipped(p, "author has disabled quote posts", now)
                 stats.skipped += 1
             else:
-                text = build_quote_text(template, p.via_outlet, p.via_title, p.via_article_url)
+                text = build_quote_text(template, p.via_outlet, p.via_title, p.via_article_url,
+                                        linked=p.via_embed_type == "link")
                 record = build_record(text, view["uri"], view["cid"], langs, iso(now))
                 sending = True
                 uri = client.create_post(record)

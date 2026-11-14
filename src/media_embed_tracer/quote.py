@@ -1,9 +1,10 @@
 """Quote-post text and link facet for Bluesky (pure, no I/O).
 
 Limits (verified, app.bsky.feed.post lexicon): text <= 300 graphemes and <= 3000 bytes;
-langs <= 3 entries. As in v1 the full article URL is shown at the end and made clickable by a
-link facet (UTF-8 byte offsets): "Quoted by {outlet} → {title} {url}". The title is shortened
-to fit; only a URL too long to fit at all is shown shortened (the facet still carries it in full).
+langs <= 3 entries. "{verb} by {outlet} → {title} {url}": verb is "Quoted" when the article
+embeds the post and "Linked" when it only links to it in the text (2026-11-14). The URL is shown
+short, the way Bluesky shows links (domain + start of the path, …), and a link facet (UTF-8 byte
+offsets) carries the full address. The title is shortened to fit.
 """
 
 from __future__ import annotations
@@ -16,8 +17,8 @@ import regex
 MAX_GRAPHEMES = 300
 MAX_BYTES = 3000
 MAX_LANGS = 3
-DEFAULT_TEMPLATE = "Quoted by {outlet} → {title}"
-_ALLOWED_FIELDS = {"outlet", "title"}
+DEFAULT_TEMPLATE = "{verb} by {outlet} → {title}"
+_ALLOWED_FIELDS = {"outlet", "title", "verb"}
 
 
 def graphemes(text: str) -> int:
@@ -39,7 +40,7 @@ def validate_template(template: str) -> None:
     fields = {f for _, f, _, _ in string.Formatter().parse(template) if f is not None}
     unknown = fields - _ALLOWED_FIELDS
     if unknown:
-        raise ValueError(f"QUOTE_TEMPLATE may only use {{outlet}} and {{title}}, not {sorted(unknown)}")
+        raise ValueError(f"QUOTE_TEMPLATE may only use {{verb}}, {{outlet}} and {{title}}, not {sorted(unknown)}")
 
 
 def display_url(url: str, max_len: int = 40) -> str:
@@ -61,15 +62,14 @@ class QuoteText:
     facets: list[dict]
 
 
-def build_quote_text(template: str, outlet: str, title: str, article_url: str) -> QuoteText:
+def build_quote_text(template: str, outlet: str, title: str, article_url: str, linked: bool = False) -> QuoteText:
     validate_template(template)
-    shown = article_url  # v1 format: the full URL, as written
-    if graphemes(template.format(outlet=outlet, title="").strip() + " " + shown) > MAX_GRAPHEMES - 20:
-        shown = display_url(article_url)
+    verb = "Linked" if linked else "Quoted"
+    shown = display_url(article_url)
     suffix = " " + shown
 
     def body(t: str, o: str = outlet) -> str:
-        return template.format(outlet=o, title=t).strip()
+        return template.format(outlet=o, title=t, verb=verb).strip()
 
     def fits(b: str) -> bool:
         return graphemes(b + suffix) <= MAX_GRAPHEMES and len((b + suffix).encode()) <= MAX_BYTES

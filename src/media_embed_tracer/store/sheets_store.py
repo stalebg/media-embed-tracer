@@ -93,7 +93,8 @@ STATE_TABS: dict[str, type[Record] | None] = {"posts": Post, "feed_health": Feed
                                               QUEUE_TAB: QueuedHit, META_TAB: None}
 # Columns added to a model after its first layout (always at the end). A tab whose header is
 # the older layout gets the new header cells instead of being refused.
-ADDED_COLUMNS: dict[str, list[str]] = {"occurrences": ["article_summary"], QUEUE_TAB: ["article_summary"]}
+ADDED_COLUMNS: dict[str, list[str]] = {"occurrences": ["article_summary"], QUEUE_TAB: ["article_summary"],
+                                      "posts": ["via_embed_type"]}
 NEW_TAB_ROWS = 100   # grid rows of a tab created by the store (header + room)
 CELL_LIMIT = 10_000_000
 CELL_WARN_SHARE = 0.8

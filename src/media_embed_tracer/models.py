@@ -200,6 +200,7 @@ class Post(Record):
     via_article_url: str = ""
     via_title: str = ""
     via_outlet: str = ""
+    via_embed_type: str = ""     # how that article showed it (link vs embed markup): "Linked by" vs "Quoted by"
 
     @property
     def key(self) -> str:

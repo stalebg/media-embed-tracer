@@ -37,7 +37,7 @@ TABS: dict[str, type[Record]] = {
 }
 _CELL_LIMIT = 49_000
 # Fields added to a model after its first layout (always last); older tabs gain the column.
-MIRROR_ADDED_COLUMNS = {"occurrences": ["article_summary"]}
+MIRROR_ADDED_COLUMNS = {"occurrences": ["article_summary"], "posts": ["via_embed_type"]}
 # v1 layout, kept filling so existing sheets, formulas and charts keep working.
 V1_TAB = "All Embeds"
 V1_HEADERS = ["Date", "Time", "Platform", "Domain", "Author Handle", "Article URL", "Post URL",
